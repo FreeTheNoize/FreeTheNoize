@@ -1,4 +1,4 @@
-FROM python:3.13-slim
+FROM python:3.15-slim
 # The audio-only ffmpeg pinned in packaging/ffmpeg/assets.txt (~4 MB, hash
 # checked). Until a build is pinned for this architecture (exit 3), Debian's
 # ffmpeg, which brings ~300 MB of libraries. Any other failure stops the build.
