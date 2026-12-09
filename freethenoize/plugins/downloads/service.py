@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Callable
 if TYPE_CHECKING:
     from ...plugin import Ctx
 
+from ... import ytdlp
 from ...audio import tagging
 from . import naming
 from .resolve import resolve, source_of
@@ -452,5 +453,4 @@ def _fetch(url: str) -> bytes | None:
 
 
 def _short_error(e: Exception) -> str:
-    msg = str(e).removeprefix("ERROR: ")
-    return msg.splitlines()[0][:300] if msg else type(e).__name__
+    return ytdlp.error_message(e)
