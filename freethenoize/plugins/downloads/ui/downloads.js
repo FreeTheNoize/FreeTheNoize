@@ -1,5 +1,6 @@
 /* Plugin downloads: the queue (Descargas), Historial and their settings.
- * Provides: 'links.add' (drop/paste links), 'downloads.add' (other views). */
+ * Provides: 'links.add' (drop/paste links), 'downloads.add' (other views).
+ * The box takes links (→ queue) or plain text (→ FTN.use('search'), if that plugin is on). */
 (function () {
   const { $, h, GET, POST, toast, iconBtn, fileIcon, badge, camChip, bpmChip, art, fmtBytes, player, reveal, openUrl, use } = FTN;
 
@@ -8,13 +9,33 @@
 
   // ── Queue ──────────────────────────────────────────────────────────────
 
+  const hasLink = (text) => /https?:\/\/\S/.test(text);
+
   async function submitUrls(text) {
     const input = $('#url-input');
     const value = typeof text === 'string' ? text : input.value;
     const res = await POST('/api/downloads', { text: value });
     if (!res.accepted) { toast('No he encontrado ningún enlace.', 'error'); return false; }
-    if (typeof text !== 'string') { input.value = ''; input.style.height = 'auto'; }
+    if (typeof text !== 'string') { input.value = ''; input.style.height = 'auto'; syncBox(); }
     return true;
+  }
+
+  // One box: links go to the queue, anything else is a search.
+  function submitBox() {
+    const value = $('#url-input').value.trim();
+    if (!value) return;
+    const search = use('search');
+    if (hasLink(value) || !search) { submitUrls(); return; }
+    search(value, $('#search-results'));
+  }
+
+  // The main button says what Enter will do; "Escuchar" only makes sense with a link.
+  function syncBox() {
+    const value = $('#url-input').value.trim();
+    const link = hasLink(value);
+    const searching = !!value && !link && !!use('search');
+    $('#download-btn').textContent = searching ? 'Buscar' : 'Descargar';
+    $('#preview-btn').hidden = !use('preview') || (!!value && !link);
   }
 
   FTN.provide('downloads.add', submitUrls);
@@ -120,15 +141,16 @@
     order: 10,
     title: 'Descargas',
     heading: 'Libera el ruido',
-    intro: 'Pega enlaces de SoundCloud (tema, playlist, álbum, perfil, likes…) o YouTube. Primero se intenta siempre el archivo original.',
+    intro: 'Pega enlaces de SoundCloud (tema, playlist, álbum, perfil, likes…) o YouTube, o escribe artista y título para buscar. Primero se intenta siempre el archivo original.',
     html: `
       <div class="drop" id="drop-zone">
         <span class="prompt mono">&gt;</span>
-        <textarea id="url-input" rows="1" placeholder="https://soundcloud.com/…" spellcheck="false" autocomplete="off"></textarea>
+        <textarea id="url-input" rows="1" placeholder="https://soundcloud.com/… o artista y tema" spellcheck="false" autocomplete="off"></textarea>
         <button class="btn ghost" id="preview-btn" title="Escuchar el tema antes de descargarlo">Escuchar</button>
         <button class="btn primary" id="download-btn">Descargar</button>
       </div>
       <div class="chips" id="resolving"></div>
+      <div class="list" id="search-results"></div>
       <div class="hazard" id="login-notice" hidden>
         <div class="hazard-body">
           <strong>Sin sesión de SoundCloud.</strong>
@@ -153,17 +175,18 @@
       input.addEventListener('input', () => {
         input.style.height = 'auto';
         input.style.height = input.scrollHeight + 'px';
+        syncBox();
       });
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitUrls(); }
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitBox(); }
       });
-      $('#download-btn', el).addEventListener('click', () => submitUrls());
+      $('#download-btn', el).addEventListener('click', submitBox);
       $('#clear-finished', el).addEventListener('click', () => POST('/api/downloads/clear'));
       $('#cancel-all', el).addEventListener('click', () => POST('/api/downloads/cancel-all'));
       $('#login-notice-btn', el).addEventListener('click', () => FTN.soundcloudLogin());
       const preview = use('preview');
       const pbtn = $('#preview-btn', el);
-      pbtn.hidden = !preview;
+      syncBox();
       pbtn.addEventListener('click', (e) => {
         const url = (input.value.match(/https?:\/\/\S+/) || [])[0];
         if (!url) { toast('Pega primero el enlace de un tema.', 'error'); return; }

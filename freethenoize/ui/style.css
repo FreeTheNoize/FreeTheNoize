@@ -380,6 +380,10 @@ kbd { font: 10.5px var(--mono); padding: 1px 6px; border: 1px solid var(--line-2
 }
 .pl-meta { min-width: 0; width: 240px; }
 .player .seek { flex: 1; }
+.pl-time { background: none; border: 1px dashed transparent; color: inherit; font-size: 12px; padding: 4px 6px;
+  cursor: text; white-space: nowrap; }
+.pl-time:hover, .pl-time:focus-visible { border-color: var(--line-2); color: var(--acid); }
+.pl-goto { width: 9ch; font-size: 12px; padding: 4px 6px; }
 
 /* ── Login gate ────────────────────────────────────────────────────────── */
 
@@ -431,7 +435,8 @@ body.has-player .toasts { bottom: 86px; }
   .drop { flex-wrap: wrap; }
   .drop .btn { width: 100%; }
   .pl-meta { width: auto; flex: 1; }
-  .player .seek, #pl-time { display: none; }
+  .player .seek { display: none; }
+  .player { gap: 6px; }
 }
 
 /* Pre-listen button while the stream is being resolved */

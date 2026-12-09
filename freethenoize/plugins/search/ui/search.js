@@ -1,16 +1,24 @@
-/* Plugin search: search SoundCloud, pre-listen, open or queue a result. */
+/* Plugin search: no view of its own. Provides 'search' → FTN.use('search')(query, container):
+ * searches SoundCloud and lists the results in container, to pre-listen, open or queue them.
+ * Descargas calls it when what you type is not a link. */
 (function () {
-  const { $, h, GET, q, iconBtn, art, openUrl, fmtTime, loadingBars, use } = FTN;
+  const { h, GET, q, iconBtn, art, openUrl, fmtTime, loadingBars, use } = FTN;
 
-  async function search(e) {
-    e.preventDefault();
-    const query = $('#search-input').value.trim();
+  let last = 0;
+
+  async function search(query, list) {
+    query = (query || '').trim();
     if (!query) return;
-    const list = $('#search-results');
+    const n = ++last;
     list.textContent = '';
     list.append(loadingBars('Excavando…'));
     const results = await GET('/api/search?q=' + q(query)).catch(() => []);
+    if (n !== last) return; // a newer search replaced this one
     list.textContent = '';
+    list.append(h('div', { class: 'toolbar' },
+      h('div', { class: 'counts mono' }, `«${query}» · ${results.length} resultados`),
+      h('div', { class: 'spacer' }),
+      h('button', { class: 'btn ghost small', onclick: () => { last++; list.textContent = ''; } }, 'Cerrar')));
     if (!results.length) list.append(h('div', { class: 'empty' }, h('p', {}, 'Nada por aquí.')));
     const preview = use('preview');
     const add = use('downloads.add');
@@ -29,22 +37,5 @@
     }
   }
 
-  FTN.registerView({
-    id: 'search',
-    group: 'fuente',
-    order: 20,
-    title: 'Buscar',
-    heading: 'Excava',
-    intro: 'Busca en SoundCloud y manda lo que quieras a la cola.',
-    html: `
-      <form class="drop" id="search-form">
-        <span class="prompt mono">?</span>
-        <input id="search-input" type="search" placeholder="artista, tema, sello…" autocomplete="off">
-        <button class="btn primary" type="submit">Buscar</button>
-      </form>
-      <div class="list" id="search-results"></div>`,
-    init(el) {
-      $('#search-form', el).addEventListener('submit', search);
-    },
-  });
+  FTN.provide('search', search);
 })();
