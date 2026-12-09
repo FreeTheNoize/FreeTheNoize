@@ -436,11 +436,56 @@
     if (dur) $('#pl-seek').value = (cur / dur) * 1000;
     $('#pl-time').textContent = fmtTime(cur) + (dur ? ' / ' + fmtTime(dur) : '');
   });
+  // Jump to second t (clamped to the track). Streams restart ffmpeg there.
+  player.seek = (t) => {
+    if (!player.current) return;
+    const { dur } = plPos();
+    t = Math.max(0, dur ? Math.min(t, dur - 0.5) : t);
+    if (player.stream) player._streamAt(t); else player.audio.currentTime = t;
+  };
+  player.skip = (s) => player.seek(plPos().cur + s);
   $('#pl-seek').addEventListener('change', (e) => {
     const { dur } = plPos();
-    if (!dur) return;
-    const t = (e.target.value / 1000) * dur;
-    if (player.stream) player._streamAt(t); else player.audio.currentTime = t;
+    if (dur) player.seek((e.target.value / 1000) * dur);
+  });
+  $('#pl-back').addEventListener('click', (e) => player.skip(e.shiftKey ? -30 : -10));
+  $('#pl-fwd').addEventListener('click', (e) => player.skip(e.shiftKey ? 30 : 10));
+  // "1:23", "1:02:03" or plain seconds "83" → seconds; null if it is not a time.
+  const parseTime = (s) => {
+    s = String(s).trim().replace(',', '.');
+    if (!/^\d+(\.\d+)?(:\d{1,2}(\.\d+)?){0,2}$/.test(s)) return null;
+    return s.split(':').reduce((acc, n) => acc * 60 + Number(n), 0);
+  };
+  // Click the time to type where to jump.
+  $('#pl-time').addEventListener('click', () => {
+    const btn = $('#pl-time');
+    const input = h('input', { class: 'text mono pl-goto', placeholder: 'm:ss', 'aria-label': 'Ir al segundo', value: fmtTime(plPos().cur) });
+    let done = false;
+    const finish = (go) => {
+      if (done) return;
+      done = true;
+      if (go) {
+        const t = parseTime(input.value);
+        if (t === null) toast('Escribe el tiempo como 1:23 o en segundos.', 'error'); else player.seek(t);
+      }
+      input.replaceWith(btn);
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(false));
+    btn.replaceWith(input);
+    input.focus();
+    input.select();
+  });
+  // Arrows move through the track (Shift: 30 s) when nothing else wants them.
+  document.addEventListener('keydown', (e) => {
+    if (!player.current || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.matches('input, textarea, select, [contenteditable]')) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    player.skip((e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 30 : 10));
   });
 
   // ── Settings ───────────────────────────────────────────────────────────

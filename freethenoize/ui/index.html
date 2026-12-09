@@ -156,11 +156,17 @@
       <div class="title" id="pl-title"></div>
       <div class="sub mono" id="pl-sub"></div>
     </div>
+    <button class="btn icon ghost" id="pl-back" title="Atrás 10 s (Mayús: 30 s) · tecla ←" aria-label="Atrás 10 segundos">
+      <svg viewBox="0 0 24 24"><path d="M11 6 5 12l6 6M19 6l-6 6 6 6"/></svg>
+    </button>
     <button class="btn icon ghost" id="pl-toggle" aria-label="Play/pausa">
       <svg viewBox="0 0 24 24" class="i-play"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>
     </button>
-    <input type="range" class="seek" id="pl-seek" min="0" max="1000" value="0">
-    <span class="mono" id="pl-time">0:00</span>
+    <button class="btn icon ghost" id="pl-fwd" title="Adelante 10 s (Mayús: 30 s) · tecla →" aria-label="Adelante 10 segundos">
+      <svg viewBox="0 0 24 24"><path d="m13 6 6 6-6 6M5 6l6 6-6 6"/></svg>
+    </button>
+    <input type="range" class="seek" id="pl-seek" min="0" max="1000" value="0" aria-label="Posición">
+    <button class="pl-time mono" id="pl-time" title="Ir a un segundo concreto">0:00</button>
     <button class="btn icon ghost" id="pl-close" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <audio id="pl-audio" preload="auto"></audio>
   </footer>
