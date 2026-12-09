@@ -105,6 +105,29 @@ def update() -> dict:
     return {"updated": True, "version": latest, "restart_required": True}
 
 
+# ── Errors people can act on ─────────────────────────────────────────────────
+
+# yt-dlp's messages are English and technical; these are the ones people hit.
+_KNOWN_ERRORS = (
+    (re.compile(r"DRM protected", re.I),
+     "Este tema tiene DRM (suele ser de un sello grande): SoundCloud solo lo reproduce en su app, "
+     "no se puede escuchar ni descargar aquí."),
+    (re.compile(r"not available (from|in) your (location|country)|geo.?restrict", re.I),
+     "Este tema no está disponible en tu país."),
+    (re.compile(r"HTTP Error 404|Unable to download JSON metadata.*404|does not exist|is private", re.I),
+     "El tema no existe, se ha borrado o es privado."),
+)
+
+
+def error_message(e: Exception | str) -> str:
+    """One short line, in Spanish when it is a known yt-dlp error."""
+    msg = str(e).removeprefix("ERROR: ").strip()
+    for pattern, friendly in _KNOWN_ERRORS:
+        if pattern.search(msg):
+            return friendly
+    return msg.splitlines()[0][:300] if msg else type(e).__name__
+
+
 # ── Parameters shared by every plugin ────────────────────────────────────────
 
 def _on_domain(host: str, domain: str) -> bool:

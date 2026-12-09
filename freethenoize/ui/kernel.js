@@ -147,6 +147,10 @@
   // ── Helpers ────────────────────────────────────────────────────────────
 
   function toast(text, kind = '', ms) {
+    // The same message twice (a double click, a retry) replaces the old one instead of stacking.
+    for (const old of $('#toasts').children) {
+      if (old.textContent === text && old.className === 'toast ' + kind) old.remove();
+    }
     const el = document.createElement('div');
     el.className = 'toast ' + kind;
     el.textContent = text;

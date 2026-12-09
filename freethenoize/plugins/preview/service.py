@@ -11,7 +11,7 @@ import threading
 import time
 from typing import Iterator
 
-from ... import ffmpeg
+from ... import ffmpeg, ytdlp
 
 # Progressive HTTP first: it starts and seeks faster than HLS.
 FORMAT = "bestaudio[protocol=http]/bestaudio[protocol=https]/bestaudio/best"
@@ -59,7 +59,7 @@ class Previews:
             with YoutubeDL(params) as ydl:
                 info = ydl.extract_info(page_url, download=False)
         except DownloadError as e:
-            raise ValueError(str(e).removeprefix("ERROR: ")[:200]) from None
+            raise ValueError(ytdlp.error_message(e)) from None
         if info.get("_type") == "playlist" or info.get("entries") is not None:
             raise ValueError("Solo se pueden pre-escuchar temas sueltos, no listas.")
         fmt = info.get("requested_formats", [info])[0] if info.get("requested_formats") else info
